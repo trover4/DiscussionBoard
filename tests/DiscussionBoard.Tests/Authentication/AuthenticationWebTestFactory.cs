@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -43,6 +44,16 @@ internal sealed class AuthenticationWebTestFactory : WebApplicationFactory<Discu
     {
         // Development matches the existing application's no-confirmation test behavior.
         builder.UseEnvironment("Development");
+
+        builder.ConfigureAppConfiguration((_, config) =>
+        {
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["AdminAccount:Email"] = null,
+                ["AdminAccount:Password"] = null
+            });
+        });
+
         builder.ConfigureServices(services =>
         {
             if (_enableTestUser)

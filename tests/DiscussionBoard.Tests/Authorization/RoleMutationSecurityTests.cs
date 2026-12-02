@@ -23,7 +23,10 @@ public sealed class RoleMutationSecurityTests
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         var service = scope.ServiceProvider.GetRequiredService<IApplicationAuthorizationService>();
-        Assert.True((await roles.CreateAsync(new IdentityRole(ApplicationRoles.Admin))).Succeeded);
+        if (!await roles.RoleExistsAsync(ApplicationRoles.Admin))
+        {
+            Assert.True((await roles.CreateAsync(new IdentityRole(ApplicationRoles.Admin))).Succeeded);
+        }
         var sole = new ApplicationUser { UserName = "sole-admin@example.test", Email = "sole-admin@example.test" };
         var ordinary = new ApplicationUser { UserName = "ordinary@example.test", Email = "ordinary@example.test" };
         Assert.True((await users.CreateAsync(sole)).Succeeded);

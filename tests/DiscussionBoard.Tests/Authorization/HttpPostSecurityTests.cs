@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using DiscussionBoard.Authorization;
 using DiscussionBoard.Data;
 using DiscussionBoard.Models;
 using DiscussionBoard.Tests.Authentication;
@@ -144,7 +145,10 @@ public sealed class HttpPostSecurityTests
         using var scope = factory.Services.CreateScope();
         var manager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-        Assert.True((await roles.CreateAsync(new IdentityRole("Admin"))).Succeeded);
+        if (!await roles.RoleExistsAsync(ApplicationRoles.Admin))
+        {
+            Assert.True((await roles.CreateAsync(new IdentityRole(ApplicationRoles.Admin))).Succeeded);
+        }
         foreach (var id in new[] { "http-admin-one", "http-admin-two", "http-regular" })
         {
             Assert.True((await manager.CreateAsync(new ApplicationUser
