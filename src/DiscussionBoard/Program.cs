@@ -1,3 +1,4 @@
+using System.Net;
 using DiscussionBoard.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -5,6 +6,7 @@ using DiscussionBoard.Data;
 using DiscussionBoard.Models;
 using DiscussionBoard.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
 using Serilog.Formatting.Compact;
 
@@ -64,6 +66,17 @@ namespace DiscussionBoard
 
             // The handler handles the policy by checking administrator status and author ownership.
             builder.Services.AddSingleton<IAuthorizationHandler, IsOwnerOrAdminHandler>();
+
+            string knownProxy = builder.Configuration.GetValue<string?>("KnownProxy") ?? "172.30.50.10";
+
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders =
+                    ForwardedHeaders.XForwardedFor |
+                    ForwardedHeaders.XForwardedProto;
+                options.KnownProxies.Add(IPAddress.Parse(knownProxy));
+                options.ForwardLimit = 1;
+            });
 
             var app = builder.Build();
 
@@ -161,6 +174,8 @@ namespace DiscussionBoard
 
             }
 
+            app.UseForwardedHeaders();
+
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
@@ -171,7 +186,7 @@ namespace DiscussionBoard
                 app.UseExceptionHandler("/Error");
                 // The default HSTS value is 30 days.
                 // You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-                app.UseHsts();
+                // app.UseHsts();
             }
 
             app.Use(async (HttpContext context, RequestDelegate next) =>
@@ -180,7 +195,7 @@ namespace DiscussionBoard
                 await next(context);
             });
 
-            app.UseHttpsRedirection();
+            // app.UseHttpsRedirection();
 
             app.UseRouting();
 
