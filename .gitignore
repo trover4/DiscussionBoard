@@ -37,4 +37,7 @@ Thumbs.db
 **/*.coverage
 **/*.coveragexml
 
+#Security Exclusions
 .env
+zap-reports/
+betterleaks-reports/
