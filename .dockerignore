@@ -22,8 +22,18 @@
 **/secrets.dev.yaml
 **/values.dev.yaml
 .git
-.env
 **/Data/*.db*
 **/Logs
 LICENSE
 README.md
+
+#Security Exclusions
+.env
+zap-reports/
+betterleaks-reports/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
