@@ -8,7 +8,7 @@ using DiscussionBoard.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
-using Serilog.Formatting.Compact;
+using System.Security.Cryptography;
 
 namespace DiscussionBoard
 {
@@ -191,7 +191,25 @@ namespace DiscussionBoard
 
             app.Use(async (HttpContext context, RequestDelegate next) =>
             {
+                var nonce = Convert.ToBase64String(
+                    RandomNumberGenerator.GetBytes(32));
+
+                context.Items["CspNonce"] = nonce;
+
                 context.Response.Headers.XFrameOptions = "DENY";
+
+                context.Response.Headers.ContentSecurityPolicy =
+                    "default-src 'self'; " +
+                    $"script-src 'self' 'nonce-{nonce}'; " +
+                    "style-src 'self'; " +
+                    "img-src 'self' data:; " +
+                    "font-src 'self'; " +
+                    "connect-src 'self'; " +
+                    "object-src 'none'; " +
+                    "base-uri 'self'; " +
+                    "form-action 'self'; " +
+                    "frame-ancestors 'none';";
+
                 await next(context);
             });
 
