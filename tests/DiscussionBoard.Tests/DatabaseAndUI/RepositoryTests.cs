@@ -29,7 +29,7 @@ namespace DiscussionBoard.Tests.DatabaseAndUI
 
             Assert.True(
                 hasMigration,
-                "The application must contain at least one EF Core migration source file. Migration history is source code; the SQLite database is generated state.");
+                "The application must contain at least one EF Core migration source file. Migration history is source code; database is generated state.");
         }
     }
 }

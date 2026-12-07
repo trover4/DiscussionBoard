@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using DiscussionBoard.Data;
+using DiscussionBoard.Tests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -13,18 +14,26 @@ namespace DiscussionBoard.Tests.Authentication;
 
 internal sealed class AuthenticationWebTestFactory : WebApplicationFactory<DiscussionBoard.Program>
 {
-    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+    private PostgreSqlTestDatabase? _database;
     private readonly bool _enableTestUser;
 
-    public AuthenticationWebTestFactory(bool enableTestUser = false) => _enableTestUser = enableTestUser;
+    public AuthenticationWebTestFactory(bool enableTestUser = false) =>
+        _enableTestUser = enableTestUser;
 
     public async Task InitializeDatabaseAsync()
     {
-        await _connection.OpenAsync();
-        _ = Server;
-        using var scope = Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-            .Database.EnsureCreatedAsync();
+        _database = await PostgreSqlTestDatabase.CreateAsync();
+
+        try
+        {
+            _ = Server;
+        }
+        catch
+        {
+            await _database.DisposeAsync();
+            _database = null;
+            throw;
+        }
     }
 
     public HttpClient Client() => CreateClient(new WebApplicationFactoryClientOptions
@@ -61,18 +70,41 @@ internal sealed class AuthenticationWebTestFactory : WebApplicationFactory<Discu
                 services.AddAuthentication()
                     .AddScheme<AuthenticationSchemeOptions, TestUserAuthenticationHandler>(
                         TestUserAuthenticationHandler.Scheme, _ => { });
+
                 services.PostConfigure<AuthenticationOptions>(options =>
                     options.DefaultAuthenticateScheme = TestUserAuthenticationHandler.Scheme);
             }
+
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
             services.RemoveAll<ApplicationDbContext>();
-            services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(_connection));
+
+            services.AddDbContext<ApplicationDbContext>(options =>
+            {
+                if (_database is null)
+                {
+                    throw new InvalidOperationException(
+                        "The test PostgreSQL database has not been initialized.");
+                }
+
+                options.UseNpgsql(_database.ConnectionString);
+            });
         });
     }
 
-    protected override void Dispose(bool disposing)
+    public override async ValueTask DisposeAsync()
     {
-        base.Dispose(disposing);
-        if (disposing) _connection.Dispose();
+        try
+        {
+            await base.DisposeAsync();
+        }
+        finally
+        {
+            if (_database is not null)
+            {
+                await _database.DisposeAsync();
+                _database = null;
+            }
+        }
     }
 }

@@ -22,7 +22,7 @@ public sealed class ProfileAuthorizationTests
     [InlineData("Id")]
     public async Task ForgedTargetIdCannotChangeAnotherUser(string targetField)
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var alice = factory.Client();
         using var bob = factory.Client();
@@ -44,7 +44,7 @@ public sealed class ProfileAuthorizationTests
     [Fact(DisplayName = "MyProfile - separate authenticated sessions edit only their own accounts")]
     public async Task EachAuthenticatedSessionEditsOnlyItsOwner()
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var alice = factory.Client();
         using var bob = factory.Client();
@@ -65,7 +65,7 @@ public sealed class ProfileAuthorizationTests
     [Fact(DisplayName = "MyProfile - anonymous POST cannot change an existing user's profile")]
     public async Task AnonymousPostDoesNotModifyExistingProfile()
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var owner = factory.Client();
         await RegisterAsync(owner, AliceEmail, "Alice Explorer", "fox");

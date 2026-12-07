@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Data.Sqlite;
+using Npgsql;
 
 namespace DiscussionBoard.Pages
 {
@@ -117,7 +117,10 @@ namespace DiscussionBoard.Pages
 
             // Handle a unique-index conflict in case another user claims the name after our availability check.
             catch (DbUpdateException ex) when (
-                ex.InnerException is SqliteException { SqliteErrorCode: 19, SqliteExtendedErrorCode: 2067 })
+                ex.InnerException is PostgresException
+                {
+                    SqlState: PostgresErrorCodes.UniqueViolation
+                })
             {
                 ModelState.AddModelError("Input.DisplayName", "That display name is already taken.");
 

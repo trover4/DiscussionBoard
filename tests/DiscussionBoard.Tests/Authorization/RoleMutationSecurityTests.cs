@@ -17,7 +17,7 @@ public sealed class RoleMutationSecurityTests
     [Fact]
     public async Task LastAdminAndSelfDemotionAreRejectedWithoutChangingMembership()
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var scope = factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();

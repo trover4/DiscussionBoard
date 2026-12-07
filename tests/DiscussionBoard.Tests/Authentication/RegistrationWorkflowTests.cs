@@ -13,7 +13,7 @@ namespace DiscussionBoard.Tests.Authentication
         [Fact(DisplayName = "Registration - valid profile values are trimmed and persisted")]
         public async Task RegistrationPersistsProfileFields()
         {
-            using var factory = new AuthenticationWebTestFactory();
+            await using var factory = new AuthenticationWebTestFactory();
             await factory.InitializeDatabaseAsync();
             using var client = factory.Client();
 
@@ -32,7 +32,7 @@ namespace DiscussionBoard.Tests.Authentication
         [InlineData("Good Name", "not-in-catalog")]
         public async Task RegistrationRejectsInvalidProfile(string displayName, string avatarId)
         {
-            using var factory = new AuthenticationWebTestFactory();
+            await using var factory = new AuthenticationWebTestFactory();
             await factory.InitializeDatabaseAsync();
             using var client = factory.Client();
 
@@ -46,7 +46,7 @@ namespace DiscussionBoard.Tests.Authentication
         [Fact(DisplayName = "Registration - names longer than 60 characters are rejected")]
         public async Task RegistrationRejectsLongName()
         {
-            using var factory = new AuthenticationWebTestFactory();
+            await using var factory = new AuthenticationWebTestFactory();
             await factory.InitializeDatabaseAsync();
             using var client = factory.Client();
 

@@ -3,11 +3,12 @@ using AngleSharp.Html.Parser;
 using DiscussionBoard.Data;
 using DiscussionBoard.Models;
 using DiscussionBoard.Tests.Authentication;
+using DiscussionBoard.Tests.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -18,10 +19,9 @@ namespace DiscussionBoard.Tests.DatabaseAndUI
         [Fact(DisplayName = "Discussion page - replies are nested under their immediate parent posts")]
         public async Task RepliesAreNestedUnderTheirImmediateParentPosts()
         {
-            await using var connection = new SqliteConnection("Data Source=:memory:");
-            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            await using var database = await PostgreSqlTestDatabase.CreateAsync();
+            await using var factory = new TestWebFactory(database.ConnectionString);
 
-            await using var factory = new TestWebFactory(connection);
             using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
             {
                 AllowAutoRedirect = false,
@@ -34,11 +34,10 @@ namespace DiscussionBoard.Tests.DatabaseAndUI
             int replyA11Id;
             int parentBId;
 
-            // Seed an in-memory database with the hierarchy
+            // Seed the PostgreSql test database with the heirarchy
             using (IServiceScope scope = factory.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
 
                 var user = new ApplicationUser { Id = Guid.NewGuid().ToString(), UserName = "nested-test" };
                 client.DefaultRequestHeaders.Add(TestUserAuthenticationHandler.UserHeader, user.Id);
@@ -116,7 +115,7 @@ namespace DiscussionBoard.Tests.DatabaseAndUI
         private static IElement? ClosestAncestorPost(IElement element) =>
             element.ParentElement?.Closest("article[data-post-id]");
 
-        private sealed class TestWebFactory(SqliteConnection connection) : WebApplicationFactory<DiscussionBoard.Program>
+        private sealed class TestWebFactory(string connectionString) : WebApplicationFactory<DiscussionBoard.Program>
         {
             protected override void ConfigureWebHost(IWebHostBuilder builder)
             {
@@ -129,7 +128,10 @@ namespace DiscussionBoard.Tests.DatabaseAndUI
                     services.PostConfigure<AuthenticationOptions>(options =>
                         options.DefaultAuthenticateScheme = TestUserAuthenticationHandler.Scheme);
                     services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
-                    services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connection));
+                    services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
+                    services.RemoveAll<ApplicationDbContext>();
+
+                    services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
                 });
             }
         }

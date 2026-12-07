@@ -20,7 +20,7 @@ using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Data.Sqlite;
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -163,9 +163,10 @@ namespace DiscussionBoard.Areas.Identity.Pages.Account
                 }
                 // A unique-index violation can still occur if another registration claims the display name first.
                 catch (DbUpdateException ex) when (
-                    ex.InnerException is SqliteException sqlite &&
-                    sqlite.SqliteErrorCode == 19 &&
-                    sqlite.SqliteExtendedErrorCode == 2067)
+                    ex.InnerException is PostgresException
+                    {
+                        SqlState: PostgresErrorCodes.UniqueViolation
+                    })
                 {
                     ModelState.AddModelError(
                         "Input.UserProfile.DisplayName",

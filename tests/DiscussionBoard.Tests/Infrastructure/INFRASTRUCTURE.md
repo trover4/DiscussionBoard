@@ -17,7 +17,8 @@
 - `ApplicationTypeLocator`: discovers student-created types without compile-time references.
 - `ReflectionAssert`: reusable structural assertions with student-readable messages.
 - `PageModelLocator`: semantic Razor PageModel discovery without generated class-name assumptions.
-- `DatabaseFixture`: isolated in-memory SQLite database.
-- `ApplicationFixture`: shared ASP.NET Core integration host with isolated SQLite and minimal test authentication.
+- `DatabaseFixture`: isolated PostgreSQL test database with schema initilization through EF Core.
+- `ApplicationFixture`: shared ASP.NET Core integration host with isolated PostgreSQL and minimal test authentication.
+- `PostgreSqlTestDatabase`: manages isolated PostgreSQL 17 containers through Testcontainers, including startup, connection, and disposal.
 - `TestAuthenticationHandler`: one fixed authenticated identity for Lesson 1; Lesson 2 will generalize authentication testing.
 - `TestDataFactory`: deterministic test-data constants; strongly typed builders are deferred until the common model exists.

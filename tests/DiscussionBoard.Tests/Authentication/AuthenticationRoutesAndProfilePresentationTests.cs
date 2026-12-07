@@ -18,7 +18,7 @@ public sealed class AuthenticationRoutesAndProfilePresentationTests
     [InlineData("/Identity/Account/Register")]
     public async Task PublicPagesRemainAccessible(string path)
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var client = factory.Client();
         using var response = await client.GetAsync(path);
@@ -29,7 +29,7 @@ public sealed class AuthenticationRoutesAndProfilePresentationTests
     [InlineData("/MyProfile")]
     public async Task ProtectedPagesChallengeAnonymousVisitors(string path)
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var client = factory.Client();
         using var response = await client.GetAsync(path);
@@ -39,7 +39,7 @@ public sealed class AuthenticationRoutesAndProfilePresentationTests
     [Fact(DisplayName = "Existing forum and discussion detail pages require login")]
     public async Task DetailPagesRequireAuthentication()
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         int forumId, threadId;
         using (var scope = factory.Services.CreateScope())
@@ -66,7 +66,7 @@ public sealed class AuthenticationRoutesAndProfilePresentationTests
     [Fact(DisplayName = "MyProfile displays current values and labeled avatar previews")]
     public async Task ProfileFormShowsValuesAndAccessibleChoices()
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var client = factory.Client();
         await RegisterAsync(client);

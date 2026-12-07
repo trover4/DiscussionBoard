@@ -59,7 +59,7 @@ public sealed class HttpPostSecurityTests
     [InlineData(true, true)]
     public async Task OwnerAndAdminPostEditsPersistOnlyEditableFields(bool post, bool admin)
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         var (threadId, postId) = await SeedDiscussionAsync(factory);
         var path = post ? $"/Discussion/{threadId}/Post/Edit/{postId}" : $"/Thread/Edit/{threadId}";
@@ -105,7 +105,7 @@ public sealed class HttpPostSecurityTests
     [InlineData(true)]
     public async Task NonownerPostIsDeniedAndLeavesDatabaseUnchanged(bool post)
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         var (threadId, postId) = await SeedDiscussionAsync(factory);
         var path = post ? $"/Discussion/{threadId}/Post/Edit/{postId}" : $"/Thread/Edit/{threadId}";
@@ -161,7 +161,7 @@ public sealed class HttpPostSecurityTests
     [Fact]
     public async Task AdminRolePostsAddRemoveAndRejectSelfDemotion()
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         await SeedAdminsAsync(factory);
         using var admin = factory.AuthenticatedClient("http-admin-one");
@@ -188,7 +188,7 @@ public sealed class HttpPostSecurityTests
     [Fact]
     public async Task NonadminCannotSubmitRoleMutation()
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         await SeedAdminsAsync(factory);
         using var admin = factory.AuthenticatedClient("http-admin-one");
@@ -207,7 +207,7 @@ public sealed class HttpPostSecurityTests
     [Fact]
     public async Task LastAdministratorCannotBeRemovedThroughHttpPost()
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         await SeedAdminsAsync(factory);
         using (var scope = factory.Services.CreateScope())
@@ -233,7 +233,7 @@ public sealed class HttpPostSecurityTests
     [InlineData(true)]
     public async Task AnonymousEditPostCannotModifyDatabase(bool post)
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         var (threadId, postId) = await SeedDiscussionAsync(factory);
         var path = post ? $"/Discussion/{threadId}/Post/Edit/{postId}" : $"/Thread/Edit/{threadId}";
@@ -265,7 +265,7 @@ public sealed class HttpPostSecurityTests
     [Fact]
     public async Task AnonymousRoleMutationCannotGrantAdmin()
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         await SeedAdminsAsync(factory);
         using var anonymous = factory.Client();

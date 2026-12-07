@@ -25,7 +25,7 @@ public sealed class AuthorizationPolicyTests
     [InlineData(null, false, false)]
     public async Task ThreadPolicyHonorsOwnerOrAdmin(string? id, bool admin, bool allowed)
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var scope = factory.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
@@ -40,7 +40,7 @@ public sealed class AuthorizationPolicyTests
     [InlineData(null, false, false)]
     public async Task PostPolicyHonorsOwnerOrAdmin(string? id, bool admin, bool allowed)
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var scope = factory.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
@@ -51,7 +51,7 @@ public sealed class AuthorizationPolicyTests
     [Fact]
     public async Task UnauthenticatedPrincipalCannotChangeRoles()
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var scope = factory.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IApplicationAuthorizationService>();

@@ -4,8 +4,8 @@ using DiscussionBoard.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using DiscussionBoard.Tests.Infrastructure;
@@ -19,16 +19,15 @@ public sealed class AuthorRenderingWorkflowTests
     [InlineData("", "default", "Unconfigured User", "default.svg")]
     public async Task AuthoredPostRendersProfile(string name, string avatar, string expectedName, string expectedAvatar)
     {
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync();
-        using var factory = new RenderingFactory(connection);
+        await using var database = await PostgreSqlTestDatabase.CreateAsync();
+        await using var factory = new RenderingFactory(database.ConnectionString);
+
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
         int id;
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            await db.Database.EnsureCreatedAsync();
             var user = new ApplicationUser { Id = "author-1", UserName = "author@example.test",
                 DisplayName = name, AvatarId = avatar };
             var forum = new Forum { Name = "Profile tests" };
@@ -55,7 +54,7 @@ public sealed class AuthorRenderingWorkflowTests
             $"Post author avatar must render {expectedAvatar}.");
     }
 
-    private sealed class RenderingFactory(SqliteConnection connection) : WebApplicationFactory<DiscussionBoard.Program>
+    private sealed class RenderingFactory(string connectionString) : WebApplicationFactory<DiscussionBoard.Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -63,8 +62,10 @@ public sealed class AuthorRenderingWorkflowTests
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
+                services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
                 services.RemoveAll<ApplicationDbContext>();
-                services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connection));
+
+                services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
                 services.AddAuthentication(options =>
                 {
                     options.DefaultAuthenticateScheme = TestAuthenticationHandler.SchemeName;
