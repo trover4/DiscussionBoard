@@ -55,6 +55,7 @@ namespace DiscussionBoard.Tests.DatabaseAndUI
         {
             await using DatabaseFixture fixture = await DatabaseFixture.CreateAsync();
             await using ApplicationDbContext context = fixture.CreateContext();
+            await context.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
             foreach (string name in new[] { "Forum", "DiscussionThread", "Post" })
             {
                 IEntityType entity = EfModelAssert.RequireEntity(context, name);
@@ -62,9 +63,17 @@ namespace DiscussionBoard.Tests.DatabaseAndUI
                 Assert.False(string.IsNullOrWhiteSpace(table), $"{name} needs a database table.");
                 var connection = context.Database.GetDbConnection();
                 await using var command = connection.CreateCommand();
-                command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=$table";
+
+                command.CommandText = """
+                                      SELECT COUNT(*)
+                                      FROM information_schema.tables
+                                      WHERE table_schema = 'public'
+                                          AND table_type = 'BASE TABLE'
+                                          AND table_name = @table
+                                      """;
+
                 var parameter = command.CreateParameter();
-                parameter.ParameterName = "$table";
+                parameter.ParameterName = "@table";
                 parameter.Value = table;
                 command.Parameters.Add(parameter);
                 Assert.Equal(1L, Convert.ToInt64(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken)));

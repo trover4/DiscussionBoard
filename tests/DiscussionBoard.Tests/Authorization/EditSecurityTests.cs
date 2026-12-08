@@ -33,7 +33,7 @@ public sealed class EditSecurityTests
     [InlineData(true)]
     public async Task EditGetPermitsOwnerAndAdminButRejectsNonowner(bool post)
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         var (threadId, postId) = await SeedAsync(factory);
         var path = post ? $"/Discussion/{threadId}/Post/Edit/{postId}" : $"/Thread/Edit/{threadId}";
@@ -52,7 +52,7 @@ public sealed class EditSecurityTests
     [Fact]
     public async Task WrongThreadPostAssociationAndMissingResourcesReturnNotFound()
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         var (threadId, postId) = await SeedAsync(factory);
         using var owner = factory.AuthenticatedClient("edit-owner");
@@ -66,7 +66,7 @@ public sealed class EditSecurityTests
     [InlineData(true)]
     public async Task UpdateServiceCopiesOnlyEditableFields(bool post)
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         var (threadId, postId) = await SeedAsync(factory);
         using var scope = factory.Services.CreateScope();

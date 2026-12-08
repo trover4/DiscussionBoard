@@ -1,46 +1,55 @@
 using DiscussionBoard.Data;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-namespace DiscussionBoard.Tests.Infrastructure;
-
-public sealed class DatabaseFixture : IAsyncDisposable
+namespace DiscussionBoard.Tests.Infrastructure
 {
-    private readonly SqliteConnection _connection;
-
-    public DbContextOptions<ApplicationDbContext> Options { get; }
-
-    private DatabaseFixture(SqliteConnection connection, DbContextOptions<ApplicationDbContext> options)
+    public sealed class DatabaseFixture : IAsyncDisposable
     {
-        _connection = connection;
-        Options = options;
-    }
+        private readonly PostgreSqlTestDatabase _database;
 
-    public static async Task<DatabaseFixture> CreateAsync()
-    {
-        SqliteConnection connection = new("Data Source=:memory:");
-        await connection.OpenAsync();
+        public DbContextOptions<ApplicationDbContext> Options { get; }
 
-        DbContextOptions<ApplicationDbContext> options =
-            new DbContextOptionsBuilder<ApplicationDbContext>()
-                .UseSqlite(connection)
-                .Options;
+        private DatabaseFixture(
+            PostgreSqlTestDatabase database,
+            DbContextOptions<ApplicationDbContext> options)
+        {
+            _database = database;
+            Options = options;
+        }
 
-        DatabaseFixture fixture = new(connection, options);
+        public static async Task<DatabaseFixture> CreateAsync()
+        {
+            var database = await PostgreSqlTestDatabase.CreateAsync();
 
-        await using ApplicationDbContext context = fixture.CreateContext();
-        await context.Database.EnsureCreatedAsync();
+            try
+            {
+                DbContextOptions<ApplicationDbContext> options =
+                    new DbContextOptionsBuilder<ApplicationDbContext>()
+                        .UseNpgsql(database.ConnectionString)
+                        .Options;
 
-        return fixture;
-    }
+                DatabaseFixture fixture = new(database, options);
 
-    public ApplicationDbContext CreateContext()
-    {
-        return new ApplicationDbContext(Options);
-    }
+                await using ApplicationDbContext context = fixture.CreateContext();
+                await context.Database.EnsureCreatedAsync();
 
-    public async ValueTask DisposeAsync()
-    {
-        await _connection.DisposeAsync();
+                return fixture;
+            }
+            catch
+            {
+                await database.DisposeAsync();
+                throw;
+            }
+        }
+
+        public ApplicationDbContext CreateContext()
+        {
+            return new ApplicationDbContext(Options);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _database.DisposeAsync();
+        }
     }
 }

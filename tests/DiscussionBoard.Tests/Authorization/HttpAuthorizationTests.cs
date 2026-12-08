@@ -11,7 +11,7 @@ public sealed class HttpAuthorizationTests
     [InlineData("/Admin/Users")]
     public async Task AdminOnlyPagesChallengeAnonymousAndForbidRegularUsers(string path)
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         using var anonymous = factory.Client();
         using var regular = factory.AuthenticatedClient("regular-test-user");
@@ -30,7 +30,7 @@ public sealed class HttpAuthorizationTests
     [InlineData("/Admin/Users")]
     public async Task AdminCanOpenProtectedPages(string path)
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         using var admin = factory.AuthenticatedClient("admin-test-user");
         admin.DefaultRequestHeaders.Add(TestUserAuthenticationHandler.RoleHeader, "Admin");
@@ -43,7 +43,7 @@ public sealed class HttpAuthorizationTests
     [InlineData("/Discussion/999999/Post/Edit/999999")]
     public async Task AnonymousEditRoutesChallengeBeforeResourceLookup(string path)
     {
-        using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
+        await using var factory = new AuthenticationWebTestFactory(enableTestUser: true);
         await factory.InitializeDatabaseAsync();
         using var anonymous = factory.Client();
         using var response = await anonymous.GetAsync(path);

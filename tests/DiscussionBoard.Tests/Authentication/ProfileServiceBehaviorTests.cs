@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DiscussionBoard.Tests.Authentication;
 
 /// <summary>
-/// Black-box checks of the documented profile-service contract using real SQLite queries.
+/// Black-box checks of the documented profile-service contract using real *PostgreSql* queries.
 /// No specific LINQ expression, PageModel implementation, or internal helper is required.
 /// </summary>
 public sealed class ProfileServiceBehaviorTests

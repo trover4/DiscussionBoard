@@ -22,7 +22,7 @@ public sealed class MyProfileWorkflowTests
     [Fact(DisplayName = "MyProfile - valid changes are trimmed and persisted")]
     public async Task ValidUpdatePersistsBothFields()
     {
-        using var session = await Session.CreateAsync();
+        await using var session = await Session.CreateAsync();
         using var response = await session.SubmitAsync("  Updated Explorer  ", "astronaut");
         Assert.True(response.IsSuccessStatusCode || IsRedirect(response),
             $"Valid update returned {(int)response.StatusCode}.");
@@ -37,7 +37,7 @@ public sealed class MyProfileWorkflowTests
     [InlineData("Updated Explorer", "")]
     public async Task InvalidUpdateIsAtomic(string displayName, string avatarId)
     {
-        using var session = await Session.CreateAsync();
+        await using var session = await Session.CreateAsync();
         using var response = await session.SubmitAsync(displayName, avatarId);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.False(IsRedirect(response));
@@ -48,7 +48,7 @@ public sealed class MyProfileWorkflowTests
     [Fact(DisplayName = "MyProfile - names longer than 60 characters are rejected")]
     public async Task LongNameIsRejected()
     {
-        using var session = await Session.CreateAsync();
+        await using var session = await Session.CreateAsync();
         using var response = await session.SubmitAsync(new string('X', 61), "astronaut");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         await session.AssertStoredAsync(OriginalName, OriginalAvatar);
@@ -60,7 +60,7 @@ public sealed class MyProfileWorkflowTests
     [InlineData(" alice ")]
     public async Task DuplicateNameIsRejected(string name)
     {
-        using var session = await Session.CreateAsync();
+        await using var session = await Session.CreateAsync();
         await session.SeedOtherUserAsync("Alice");
         using var response = await session.SubmitAsync(name, "astronaut");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -71,7 +71,7 @@ public sealed class MyProfileWorkflowTests
     [Fact(DisplayName = "MyProfile - saving your existing display name is permitted")]
     public async Task ExistingOwnNameCanBeSaved()
     {
-        using var session = await Session.CreateAsync();
+        await using var session = await Session.CreateAsync();
         using var response = await session.SubmitAsync("  Original Explorer  ", "robot");
         Assert.True(response.IsSuccessStatusCode || IsRedirect(response));
         await session.AssertStoredAsync(OriginalName, "robot");
@@ -80,7 +80,7 @@ public sealed class MyProfileWorkflowTests
     [Fact(DisplayName = "MyProfile - anonymous visitors cannot read or update a profile")]
     public async Task AnonymousAccessIsDenied()
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var client = factory.Client();
         using var get = await client.GetAsync(ProfileUrl);
@@ -131,7 +131,7 @@ public sealed class MyProfileWorkflowTests
         return Assert.Single(names)!;
     }
 
-    private sealed class Session : IDisposable
+    private sealed class Session : IAsyncDisposable
     {
         private readonly AuthenticationWebTestFactory _factory;
         private readonly HttpClient _client;
@@ -155,7 +155,7 @@ public sealed class MyProfileWorkflowTests
             }
             catch
             {
-                factory.Dispose();
+                factory.DisposeAsync();
                 throw;
             }
         }
@@ -253,10 +253,10 @@ public sealed class MyProfileWorkflowTests
             await db.SaveChangesAsync();
         }
 
-        public void Dispose()
+        public async ValueTask DisposeAsync()
         {
             _client.Dispose();
-            _factory.Dispose();
+            await _factory.DisposeAsync();
         }
     }
 }

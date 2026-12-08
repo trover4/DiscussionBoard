@@ -18,12 +18,12 @@ namespace DiscussionBoard.Data
 
             builder.Entity<ApplicationUser>()
                 .Property(u => u.DisplayName)
-                .UseCollation("NOCASE");
+                .HasColumnType("citext");
 
             builder.Entity<ApplicationUser>()
                 .HasIndex(u => u.DisplayName)
                 .IsUnique()
-                .HasFilter("DisplayName <> ''");
+                .HasFilter("\"DisplayName\" <> ''");
 
             builder.Entity<DiscussionThread>()
                 .HasOne(dt => dt.Forum)

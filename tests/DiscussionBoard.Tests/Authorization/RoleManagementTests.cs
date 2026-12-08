@@ -18,7 +18,7 @@ public sealed class RoleManagementTests
     [Fact]
     public async Task RoleChangesRejectSelfDemotionAndInvalidTargets()
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var scope = factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -47,7 +47,7 @@ public sealed class RoleManagementTests
     [Fact]
     public async Task NonAdminCannotGrantRoleEvenWhenTargetExists()
     {
-        using var factory = new AuthenticationWebTestFactory();
+        await using var factory = new AuthenticationWebTestFactory();
         await factory.InitializeDatabaseAsync();
         using var scope = factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();

@@ -14,7 +14,7 @@ public sealed class AuthorAttributionTests
     [Fact(DisplayName = "Forum listing attributes each thread to its own author")]
     public async Task ForumListingShowsCorrectThreadAuthors()
     {
-        using var fixture = await Fixture.CreateAsync();
+        await using var fixture = await Fixture.CreateAsync();
         var doc = await fixture.GetAsync($"/Forum/{fixture.ForumId}");
         AssertAuthor(FindThread(doc, fixture.AliceThreadTitle), "Alice Explorer", "fox");
         AssertAuthor(FindThread(doc, fixture.BobThreadTitle), "Bob Explorer", "robot");
@@ -23,7 +23,7 @@ public sealed class AuthorAttributionTests
     [Fact(DisplayName = "Discussion header attributes the original thread to its creator")]
     public async Task DiscussionHeaderShowsThreadCreator()
     {
-        using var fixture = await Fixture.CreateAsync();
+        await using var fixture = await Fixture.CreateAsync();
         var doc = await fixture.GetAsync($"/Discussion/{fixture.ThreadId}");
         // Exclude reply content; attribution must belong to the original discussion.
         var content = doc.QuerySelector("main") ?? doc.Body!;
@@ -39,7 +39,7 @@ public sealed class AuthorAttributionTests
     [Fact(DisplayName = "Nested replies display their own authors, not their parent's author")]
     public async Task NestedRepliesAreAttributedIndependently()
     {
-        using var fixture = await Fixture.CreateAsync();
+        await using var fixture = await Fixture.CreateAsync();
         var doc = await fixture.GetAsync($"/Discussion/{fixture.ThreadId}");
         var parent = FindPost(doc, fixture.ParentPostId);
         var reply = FindPost(doc, fixture.ReplyPostId);
@@ -52,7 +52,7 @@ public sealed class AuthorAttributionTests
     [Fact(DisplayName = "Existing discussions and posts reflect updated author profiles")]
     public async Task ExistingContentUsesCurrentProfile()
     {
-        using var fixture = await Fixture.CreateAsync();
+        await using var fixture = await Fixture.CreateAsync();
         await fixture.ChangeAliceAsync("Alice Renamed", "owl");
         var forum = await fixture.GetAsync($"/Forum/{fixture.ForumId}");
         AssertAuthor(FindThread(forum, fixture.AliceThreadTitle), "Alice Renamed", "owl");
@@ -64,7 +64,7 @@ public sealed class AuthorAttributionTests
     [Fact(DisplayName = "Legacy accounts use the specified author-name and avatar fallback")]
     public async Task LegacyProfileFallbackAppearsInThreadAndPost()
     {
-        using var fixture = await Fixture.CreateAsync();
+        await using var fixture = await Fixture.CreateAsync();
         var forum = await fixture.GetAsync($"/Forum/{fixture.ForumId}");
         AssertAuthor(FindThread(forum, fixture.LegacyThreadTitle), "Unconfigured User", "default");
         var discussion = await fixture.GetAsync($"/Discussion/{fixture.ThreadId}");
@@ -110,7 +110,7 @@ public sealed class AuthorAttributionTests
     private static bool IsInsidePost(IElement img) =>
         img.Ancestors().OfType<IElement>().Any(e => e.Matches("article[data-post-id]"));
 
-    private sealed class Fixture : IDisposable
+    private sealed class Fixture : IAsyncDisposable
     {
         private readonly AuthenticationWebTestFactory _factory;
         private readonly HttpClient _client;
@@ -174,6 +174,10 @@ public sealed class AuthorAttributionTests
             await db.SaveChangesAsync();
         }
 
-        public void Dispose() { _client.Dispose(); _factory.Dispose(); }
+        public async ValueTask DisposeAsync()
+        {
+            _client.Dispose();
+            await _factory.DisposeAsync();
+        }
     }
 }

@@ -1,9 +1,10 @@
+
 using DiscussionBoard.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -11,29 +12,37 @@ namespace DiscussionBoard.Tests.Infrastructure
 {
     public sealed class ApplicationFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
-        private SqliteConnection? _connection;
+        private PostgreSqlTestDatabase? _database;
 
         public ProjectFixture Project { get; } = new();
 
         public async ValueTask InitializeAsync()
         {
-            _connection = new SqliteConnection("Data Source=:memory:");
-            await _connection.OpenAsync();
+            _database = await PostgreSqlTestDatabase.CreateAsync();
 
-            _ = Server;
-
-            await using AsyncServiceScope scope = Services.CreateAsyncScope();
-            ApplicationDbContext context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            await context.Database.EnsureCreatedAsync();
+            try
+            {
+                _ = Server;
+            }
+            catch
+            {
+                await _database.DisposeAsync();
+                throw;
+            }
         }
 
         public new async ValueTask DisposeAsync()
         {
-            base.Dispose();
-
-            if (_connection is not null)
+            try
             {
-                await _connection.DisposeAsync();
+                await base.DisposeAsync();
+            }
+            finally
+            {
+                if (_database is not null)
+                {
+                    await _database.DisposeAsync();
+                }
             }
         }
 
@@ -52,16 +61,18 @@ namespace DiscussionBoard.Tests.Infrastructure
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
+                services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
                 services.RemoveAll<ApplicationDbContext>();
 
                 services.AddDbContext<ApplicationDbContext>(options =>
                 {
-                    if (_connection is null)
+                    if (_database is null)
                     {
-                        throw new InvalidOperationException("The test SQLite connection has not been initialized.");
+                        throw new InvalidOperationException(
+                            "The test PostgreSQL database has not been initialized.");
                     }
 
-                    options.UseSqlite(_connection);
+                    options.UseNpgsql(_database.ConnectionString);
                 });
 
                 services

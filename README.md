@@ -24,7 +24,95 @@ Each badge shows the current status of the automated tests for that stage of the
 - Shared MSBuild settings in `Directory.Build.props`
 - Local .NET tools in `.config/dotnet-tools.json`
 - xUnit.net v3-generation tests using the 4.x package line and Microsoft Testing Platform v2
-- SQLite development databases are generated state and are not committed
+- PostgreSQL 17 using the Npgsql Entity Framework Core provider
+- Docker and Docker Compose for container deployment
+- Testcontainers for isolated PostgreSQL integration testing
+- Database contents, application logs, and credentials are not committed to the repository.
+
+# PostgreSQL Configuration and Deployment
+
+The application uses PostgreSQL 17 as its database management system through the Npgsql Entity
+Framework Core provider. EF Core Migrations are automatically applied during startup.
+
+### Local Development
+Local development requires running a PostgreSQL 17 instance configured with:
+- Database: discussionboard
+- Application username: discussionboard_app
+- Host: localhost
+- Port: 5432
+
+The application account needs to have ownership of the application database to use automatic EF core migrations.
+It does not require superuser, database creation, role creation, or replication privileges.
+
+Configure the development connection string using .NET User Secrets. Replace YOUR_PASSWORD with the local application database password:
+```
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=discussionboard;Username=discussionboard_app;Password=YOUR_PASSWORD" --project src/DiscussionBoard
+```
+The application can be started from the command line.
+```
+dotnet run --project src/DiscussionBoard
+```
+## Docker Compose Deployment
+Docker compose manages the application, database, Nginx, and volume-init.
+
+The .env file is excluded from git to prevent credentials form leaking.
+The .env.example file is to be used as a template.
+```
+Copy-Item .env.example .env
+```
+Configure .env with these variables
+
+| Variable | Purpose |
+| -------- |------------------------------------------|
+| AdminAccount__Email | Application administrator Email          |
+| AdminAccount__Password | Application administrator Password       |
+| POSTGRES_PASSWORD | PostgreSQL administrator Password        |
+| POSTGRES_APP_PASSWORD | Restricted application database password |
+
+Build and start the deployment:
+```
+docker compose up --build -d
+```
+Access the web app at http://localhost
+
+Check the status of the deployment:
+```
+docker compose ps -a
+```
+View Application Logs:
+```
+docker compose logs discussionboard
+```
+## Database Initialization and Security
+During the first initialization of the PostgreSQL database, postgres/init-db.sh creates the discussionboard_app database
+role and assigns ownership of the application to it. The application connects using this restricted role instead of the
+PostgreSQL admin account.
+
+PostgreSQL communicates with the application through the Docker network and the database port is not published to the host.
+
+Docker Compose uses the PostgreSQL health check to ensure the database is ready before starting the application. The migrations
+and administrator initialization are performed during startup.
+
+## Persistent Storage
+The deployment uses three Docker volumes:
+
+| Volume | Purpose |
+| ------ | ------- |
+| postgres-data | PostgreSQL database |
+| discussionboard-logs | Application Logs |
+| discussionboard-keys | ASP.NET Core Data Protection keys |
+
+These volumes save database records, application logs, and authentication keys when containers are removed or rebuilt.
+
+To stop and remove the deployment containers:
+```
+docker compose down
+```
+### Automated Testing
+The unit test suite uses PostgreSQL through Testcontainers rather than SQLite. Docker must be running to use the tests.
+```
+dotnet test
+```
 
 # Fork and Clone the Starter Repository
 
@@ -142,6 +230,8 @@ dotnet build
 ```
 
 Then run the automated tests:
+NOTE: Docker must be running before executing the automated tests. Configure the local PostgreSQL database and development
+connection string before starting the application! See PostgreSQL Configuration and Deployment above.
 
 ```bash
 dotnet test
