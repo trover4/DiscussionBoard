@@ -1,9 +1,9 @@
 ﻿FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 USER root
 WORKDIR /app
-RUN mkdir -p /app/Data /app/Logs \
-    && chown app:app /app/Data /app/Logs \
-    && chmod 750 /app/Data /app/Logs
+RUN mkdir -p /app/Logs \
+    && chown app:app /app/Logs \
+    && chmod 750 /app/Logs
 USER $APP_UID
 EXPOSE 8080
 
