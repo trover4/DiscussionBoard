@@ -108,7 +108,7 @@ To stop and remove the deployment containers:
 ```
 docker compose down
 ```
-
+### Automated Testing
 The unit test suite uses PostgreSQL through Testcontainers rather than SQLite. Docker must be running to use the tests.
 ```
 dotnet test

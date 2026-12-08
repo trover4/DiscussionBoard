@@ -19,6 +19,7 @@
 - `PageModelLocator`: semantic Razor PageModel discovery without generated class-name assumptions.
 - `DatabaseFixture`: isolated PostgreSQL test database with schema initilization through EF Core.
 - `ApplicationFixture`: shared ASP.NET Core integration host with isolated PostgreSQL and minimal test authentication.
-- `PostgreSqlTestDatabase`: manages isolated PostgreSQL 17 containers through Testcontainers, including startup, connection, and disposal.
+- `PostgreSqlTestDatabase`: manages a shared PostgreSQL 17 container through Testcontainers, including startup, connection, and disposal.
+- `PostgreSqlAssemblyFixture`: manages the assembly-level lifecycle of the shared PostgreSQL container, ensuring the container is disposed after test suite completes.
 - `TestAuthenticationHandler`: one fixed authenticated identity for Lesson 1; Lesson 2 will generalize authentication testing.
 - `TestDataFactory`: deterministic test-data constants; strongly typed builders are deferred until the common model exists.

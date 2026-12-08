@@ -1,22 +1,36 @@
-﻿using Testcontainers.PostgreSql;
+﻿using Npgsql;
+using Testcontainers.PostgreSql;
 
 namespace DiscussionBoard.Tests.Infrastructure
 {
     public class PostgreSqlTestDatabase : IAsyncDisposable
     {
-        private readonly PostgreSqlContainer _container;
+        private static readonly Lazy<Task<PostgreSqlContainer>> SharedContainer =
+            new(StartContainerAsync);
 
-        private PostgreSqlTestDatabase(PostgreSqlContainer container)
+        private readonly string _databaseName;
+        private readonly string _adminConnectionString;
+
+        private PostgreSqlTestDatabase(
+            string databaseName,
+            string adminConnectionString)
         {
-            _container = container;
+            _databaseName = databaseName;
+            _adminConnectionString = adminConnectionString;
+
+            ConnectionString = new NpgsqlConnectionStringBuilder(
+                adminConnectionString)
+            {
+                Database = databaseName
+            }.ConnectionString;
         }
 
-        public string ConnectionString => _container.GetConnectionString();
+        public string ConnectionString { get; }
 
-        public static async Task<PostgreSqlTestDatabase> CreateAsync()
+        private static async Task<PostgreSqlContainer> StartContainerAsync()
         {
             var container = new PostgreSqlBuilder("postgres:17")
-                .WithDatabase("discussionboard-test")
+                .WithDatabase("postgres")
                 .WithUsername("postgres")
                 .WithPassword(Guid.NewGuid().ToString("N"))
                 .Build();
@@ -24,7 +38,7 @@ namespace DiscussionBoard.Tests.Infrastructure
             try
             {
                 await container.StartAsync();
-                return new PostgreSqlTestDatabase(container);
+                return container;
             }
             catch
             {
@@ -33,9 +47,52 @@ namespace DiscussionBoard.Tests.Infrastructure
             }
         }
 
+        public static async Task<PostgreSqlTestDatabase> CreateAsync()
+        {
+            var container = await SharedContainer.Value;
+            var adminConnectionString = container.GetConnectionString();
+            var databaseName = $"test_{Guid.NewGuid():N}";
+
+            await using var connection =
+                new NpgsqlConnection(adminConnectionString);
+
+            await connection.OpenAsync();
+
+            await using var command = new NpgsqlCommand(
+                $"CREATE DATABASE \"{databaseName}\"", connection);
+
+            await command.ExecuteNonQueryAsync();
+
+            return new PostgreSqlTestDatabase(
+                databaseName, adminConnectionString);
+        }
+
         public async ValueTask DisposeAsync()
         {
-            await _container.DisposeAsync();
+            await using var poolConnection =
+                new NpgsqlConnection(ConnectionString);
+
+            NpgsqlConnection.ClearPool(poolConnection);
+
+            await using var connection =
+                new NpgsqlConnection(_adminConnectionString);
+
+            await connection.OpenAsync();
+
+            await using var command = new NpgsqlCommand(
+                $"DROP DATABASE IF EXISTS \"{_databaseName}\" WITH (FORCE)",
+                connection);
+
+            await command.ExecuteNonQueryAsync();
+        }
+
+        internal static async Task ShutdownAsync()
+        {
+            if (SharedContainer.IsValueCreated)
+            {
+                var container = await SharedContainer.Value;
+                await container.DisposeAsync();
+            }
         }
     }
 }
