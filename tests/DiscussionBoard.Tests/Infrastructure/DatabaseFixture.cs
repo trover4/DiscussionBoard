@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DiscussionBoard.Tests.Infrastructure
 {
+    /// <summary>
+    /// Provides an isolated PostgreSQL database and configured database context for testing.
+    /// </summary>
     public sealed class DatabaseFixture : IAsyncDisposable
     {
         private readonly PostgreSqlTestDatabase _database;
@@ -17,6 +20,12 @@ namespace DiscussionBoard.Tests.Infrastructure
             Options = options;
         }
 
+        /// <summary>
+        /// Creates a PostgreSQL test database, configures the database context,
+        /// and initializes the database schema.
+        /// Removes the database if initialization fails.
+        /// </summary>
+        /// <returns></returns>
         public static async Task<DatabaseFixture> CreateAsync()
         {
             var database = await PostgreSqlTestDatabase.CreateAsync();
@@ -47,6 +56,9 @@ namespace DiscussionBoard.Tests.Infrastructure
             return new ApplicationDbContext(Options);
         }
 
+        /// <summary>
+        /// Removes the PostgreSQL test database when the fixture is no longer needed.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             await _database.DisposeAsync();

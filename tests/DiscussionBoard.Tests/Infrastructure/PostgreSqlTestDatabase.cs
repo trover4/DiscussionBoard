@@ -3,6 +3,9 @@ using Testcontainers.PostgreSql;
 
 namespace DiscussionBoard.Tests.Infrastructure
 {
+    /// <summary>
+    /// Manages a PostgreSQL test database within a Docker container.
+    /// </summary>
     public class PostgreSqlTestDatabase : IAsyncDisposable
     {
         private static readonly Lazy<Task<PostgreSqlContainer>> SharedContainer =
@@ -11,6 +14,11 @@ namespace DiscussionBoard.Tests.Infrastructure
         private readonly string _databaseName;
         private readonly string _adminConnectionString;
 
+        /// <summary>
+        /// Initializes the test database and builds the connection string.
+        /// </summary>
+        /// <param name="databaseName"></param>
+        /// <param name="adminConnectionString"></param>
         private PostgreSqlTestDatabase(
             string databaseName,
             string adminConnectionString)
@@ -27,6 +35,11 @@ namespace DiscussionBoard.Tests.Infrastructure
 
         public string ConnectionString { get; }
 
+        /// <summary>
+        /// Creates and starts the container with a randomly generated password.
+        /// If startup fails, the container is disposed of before the exception is thrown.
+        /// </summary>
+        /// <returns></returns>
         private static async Task<PostgreSqlContainer> StartContainerAsync()
         {
             var container = new PostgreSqlBuilder("postgres:17")
@@ -47,6 +60,11 @@ namespace DiscussionBoard.Tests.Infrastructure
             }
         }
 
+        /// <summary>
+        /// Creates a test database within the PostgreSQL container.
+        /// Starts the container if it has not been initialized.
+        /// </summary>
+        /// <returns>An instance of the new teste database</returns>
         public static async Task<PostgreSqlTestDatabase> CreateAsync()
         {
             var container = await SharedContainer.Value;
@@ -67,6 +85,10 @@ namespace DiscussionBoard.Tests.Infrastructure
                 databaseName, adminConnectionString);
         }
 
+        /// <summary>
+        /// Clears the connection pool and removes the test database,
+        /// forcibly disconnecting any remaining database connection.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             await using var poolConnection =
@@ -86,6 +108,9 @@ namespace DiscussionBoard.Tests.Infrastructure
             await command.ExecuteNonQueryAsync();
         }
 
+        /// <summary>
+        /// Stops and disposes of the PostgreSQL container if it is initialized.
+        /// </summary>
         internal static async Task ShutdownAsync()
         {
             if (SharedContainer.IsValueCreated)

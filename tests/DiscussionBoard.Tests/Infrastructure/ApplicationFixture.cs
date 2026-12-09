@@ -10,12 +10,19 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DiscussionBoard.Tests.Infrastructure
 {
+    /// <summary>
+    /// Gives a configured application host for testing using the PostgreSQL container.
+    /// </summary>
     public sealed class ApplicationFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         private PostgreSqlTestDatabase? _database;
 
         public ProjectFixture Project { get; } = new();
 
+        /// <summary>
+        /// Creates a PostgreSQL test database and initializes the host.
+        /// Removes the database if the initialization fails.
+        /// </summary>
         public async ValueTask InitializeAsync()
         {
             _database = await PostgreSqlTestDatabase.CreateAsync();
@@ -31,6 +38,9 @@ namespace DiscussionBoard.Tests.Infrastructure
             }
         }
 
+        /// <summary>
+        /// Disposes of the application host and removes the PostgreSQL test database.
+        /// </summary>
         public new async ValueTask DisposeAsync()
         {
             try
